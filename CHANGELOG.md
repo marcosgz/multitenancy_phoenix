@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
+- Add the `:error_pages` option to `Multitenancy.Plug.Dispatch`: when a theme raises with one of the listed statuses, the request is dispatched again to the theme's `/<status>` route, so error pages render inside the site's layout instead of the endpoint's `:render_errors` view.
 - Relicensed from MIT to GPL-3.0-or-later.
 
 ## 0.3.0

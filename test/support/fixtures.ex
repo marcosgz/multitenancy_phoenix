@@ -52,11 +52,31 @@ defmodule Themes.Fixture.PageHTML do
   )
 end
 
+defmodule Fixture.ErrorController do
+  use Phoenix.Controller, formats: [:html]
+
+  def show(conn, _params), do: send_resp(conn, String.to_integer(conn.private.status), "theme #{conn.private.status}")
+
+  def missing(_conn, _params), do: raise(Fixture.NotFoundError)
+
+  def crash(_conn, _params), do: raise("boom")
+end
+
+defmodule Fixture.NotFoundError do
+  defexception message: "not found", plug_status: 404
+end
+
 defmodule Themes.Fixture.Router do
   use Phoenix.Router
 
   get "/", Fixture.PageController, :show
   get "/theme-only", Fixture.PageController, :show
+  get "/missing", Fixture.ErrorController, :missing
+  get "/crash", Fixture.ErrorController, :crash
+
+  for status <- ~w(404 500) do
+    match :*, "/#{status}", Fixture.ErrorController, :show, private: %{status: status}
+  end
 end
 
 defmodule Fixture.StaticResolver do

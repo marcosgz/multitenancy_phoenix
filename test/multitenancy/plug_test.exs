@@ -87,4 +87,50 @@ defmodule Multitenancy.PlugTest do
 
     assert conn.assigns.current_site.slug == "fixture"
   end
+
+  describe "error_pages" do
+    defp dispatch_with_error_pages(conn, error_pages \\ [404, 500]) do
+      Dispatch.call(
+        conn,
+        Dispatch.init(platform: Fixture.PlatformRouter, platform_paths: ["/admin"], error_pages: error_pages)
+      )
+    end
+
+    test "answers an unknown theme route with the theme's 404 page" do
+      conn = "fixture.test" |> request("/nope") |> dispatch_with_error_pages()
+
+      assert conn.status == 404
+      assert conn.resp_body == "theme 404"
+      assert conn.request_path == "/nope"
+    end
+
+    test "renders the theme's page for a raised status, then re-raises" do
+      assert_raise Plug.Conn.WrapperError, fn ->
+        "fixture.test" |> request("/missing") |> dispatch_with_error_pages()
+      end
+
+      assert_received {_ref, {404, _headers, "theme 404"}}
+
+      assert_raise Plug.Conn.WrapperError, fn -> "fixture.test" |> request("/crash") |> dispatch_with_error_pages() end
+      assert_received {_ref, {500, _headers, "theme 500"}}
+    end
+
+    test "leaves statuses without a page to the endpoint" do
+      assert_raise Plug.Conn.WrapperError, fn ->
+        "fixture.test" |> request("/crash") |> dispatch_with_error_pages([404])
+      end
+
+      refute_received {_ref, {_status, _headers, _body}}
+    end
+
+    test "leaves platform requests to the endpoint" do
+      assert_raise Phoenix.Router.NoRouteError, fn ->
+        "fixture.test" |> request("/admin/nope") |> dispatch_with_error_pages()
+      end
+    end
+
+    test "is off by default" do
+      assert_raise Phoenix.Router.NoRouteError, fn -> "fixture.test" |> request("/nope") |> dispatch() end
+    end
+  end
 end

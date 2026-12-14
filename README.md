@@ -63,7 +63,7 @@ children = [
 
 # lib/my_app_web/endpoint.ex, replacing `plug MyAppWeb.Router`
 plug Multitenancy.Plug.ResolveSite
-plug Multitenancy.Plug.Dispatch, platform: MyAppWeb.Router
+plug Multitenancy.Plug.Dispatch, platform: MyAppWeb.Router, error_pages: [404, 500]
 
 # lib/my_app_web.ex
 def static_paths, do: ~w(assets themes fonts images favicon.ico robots.txt)
@@ -164,6 +164,20 @@ through an imported components module.
 A theme router can route to base controllers. Add `plug :put_theme_view` (from
 `use Multitenancy.Controller`) so that `MyAppWeb.PageHTML` becomes `Themes.Alpha.PageHTML`
 whenever the theme defines it.
+
+### Error pages
+
+With `error_pages: [404, 500]` on `Multitenancy.Plug.Dispatch`, an exception raised while a
+theme serves the request is answered by the theme's own `/404` or `/500` route, inside the
+site's layout. This is the counterpart of Rails' `config.exceptions_app`. Platform requests,
+other statuses and `debug_errors: true` keep the endpoint's `:render_errors` view.
+
+```elixir
+# themes/alpha/lib/alpha/router.ex
+for status <- ~w(404 500) do
+  match :*, "/#{status}", Themes.Alpha.ErrorController, :show, private: %{status: status}
+end
+```
 
 ## Assets
 
